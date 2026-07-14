@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0F14">
+<title>EDGE — Terminal de value</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Albert+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B0F14;          /* nuit de stade */
+  --surface:#121820;
+  --surface2:#18212C;
+  --line:#1E2833;
+  --txt:#E9EEF3;
+  --txt2:#8CA0B3;
+  --txt3:#5C7086;
+  --grenat:#A32638;      /* action */
+  --grenat-h:#C13049;
+  --gold:#E9B44C;        /* la value, rien d'autre */
+  --gold-dim:rgba(233,180,76,.14);
+  --win:#3FB27F;
+  --loss:#D9534F;
+  --void:#8CA0B3;
+  --radius:14px;
+  --mono:'JetBrains Mono',monospace;
+  --body:'Albert Sans',system-ui,sans-serif;
+  --display:'Unbounded',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg);color:var(--txt);font-family:var(--body);
+  font-size:15px;line-height:1.45;min-height:100dvh;
+  padding-bottom:calc(64px + env(safe-area-inset-bottom));
+  -webkit-tap-highlight-color:transparent;
+}
+button{font-family:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input,select{font-family:inherit;color:var(--txt);background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;width:100%;outline:none}
+input:focus,select:focus{border-color:var(--grenat)}
+input[type=number]{font-family:var(--mono)}
+::placeholder{color:var(--txt3)}
+a{color:var(--gold)}
+
+/* ---------- header ---------- */
+header{
+  position:sticky;top:0;z-index:50;background:rgba(11,15,20,.92);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+  padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.brand{font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:.06em}
+.brand em{font-style:normal;color:var(--grenat)}
+.bk-pill{
+  display:flex;align-items:center;gap:8px;background:var(--surface);
+  border:1px solid var(--line);border-radius:999px;padding:6px 12px;
+  font-family:var(--mono);font-size:13px;
+}
+.bk-pill .dot{width:7px;height:7px;border-radius:50%;background:var(--gold)}
+.bk-pill b{font-weight:700}
+.credits{font-family:var(--mono);font-size:10.5px;color:var(--txt3);text-align:right;line-height:1.2}
+
+/* ---------- tabs ---------- */
+nav.tabs{
+  position:fixed;bottom:0;left:0;right:0;z-index:50;
+  background:rgba(11,15,20,.96);backdrop-filter:blur(10px);
+  border-top:1px solid var(--line);display:flex;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+nav.tabs button{
+  flex:1;padding:9px 0 7px;display:flex;flex-direction:column;align-items:center;gap:3px;
+  color:var(--txt3);font-size:10.5px;font-weight:600;letter-spacing:.04em;
+}
+nav.tabs button svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs button.on{color:var(--txt)}
+nav.tabs button.on svg{stroke:var(--grenat)}
+nav.tabs button .bdg{position:absolute;display:none}
+
+/* ---------- sections ---------- */
+main{max-width:640px;margin:0 auto;padding:14px 14px 20px}
+.view{display:none}.view.on{display:block}
+.section-t{
+  font-family:var(--display);font-size:12px;font-weight:700;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--txt2);margin:18px 2px 10px;
+}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:10px}
+.muted{color:var(--txt2);font-size:13px}
+.tiny{color:var(--txt3);font-size:11.5px}
+.mono{font-family:var(--mono)}
+.row{display:flex;align-items:center;gap:10px}
+.row.between{justify-content:space-between}
+.grow{flex:1}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  background:var(--grenat);color:#fff;font-weight:700;font-size:14.5px;
+  border-radius:12px;padding:12px 18px;width:100%;transition:background .15s;
+}
+.btn:active{background:var(--grenat-h)}
+.btn.ghost{background:var(--surface2);border:1px solid var(--line);color:var(--txt)}
+.btn.small{width:auto;padding:8px 14px;font-size:13px;border-radius:10px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+
+/* ---------- chips de compétitions ---------- */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  flex:0 0 auto;background:var(--surface);border:1px solid var(--line);border-radius:999px;
+  padding:7px 14px;font-size:12.5px;font-weight:600;color:var(--txt2);white-space:nowrap;
+}
+.chip.on{background:var(--grenat);border-color:var(--grenat);color:#fff}
+
+/* ---------- match card ---------- */
+.match{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:10px;overflow:hidden}
+.match .head{padding:12px 14px 4px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.match .lg{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--txt3)}
+.match .when{font-family:var(--mono);font-size:11px;color:var(--txt3)}
+.match .teams{padding:2px 14px 10px;font-weight:600;font-size:15px}
+.match .teams .vs{color:var(--txt3);font-weight:400;margin:0 6px;font-size:12px}
+.move{
+  display:inline-flex;align-items:center;gap:4px;margin-left:8px;vertical-align:1px;
+  font-family:var(--mono);font-size:10px;font-weight:700;color:var(--gold);
+  background:var(--gold-dim);border-radius:6px;padding:2px 6px;
+}
+.move svg{width:10px;height:10px;stroke:var(--gold);stroke-width:2.4;fill:none;stroke-linecap:round}
+
+/* les trois meilleures cotes 1X2 */
+.trio{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:0 14px 12px}
+.q{
+  background:var(--surface2);border:1px solid var(--line);border-radius:11px;
+  padding:8px 6px 7px;text-align:center;position:relative;transition:border-color .12s;
+}
+.q:active{border-color:var(--grenat)}
+.q .lab{font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--txt3)}
+.q .odd{font-family:var(--mono);font-size:17px;font-weight:700;margin-top:1px}
+.q .bk{font-size:9.5px;color:var(--txt3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* le chip de value — la signature */
+.q .val{
+  position:absolute;top:-8px;right:-4px;transform:rotate(3deg);
+  font-family:var(--mono);font-size:10px;font-weight:700;color:#161006;
+  background:var(--gold);border-radius:5px;padding:1.5px 6px;
+  box-shadow:0 2px 8px rgba(233,180,76,.35);
+}
+.q.hasval{border-color:rgba(233,180,76,.55)}
+
+/* tableau comparatif déplié */
+.cmp{border-top:1px dashed var(--line);padding:10px 14px 14px;display:none}
+.match.open .cmp{display:block}
+.cmp table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px}
+.cmp th{font-family:var(--body);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--txt3);text-align:right;padding:4px 2px}
+.cmp th:first-child{text-align:left}
+.cmp td{padding:6px 2px;text-align:right;border-top:1px solid var(--line)}
+.cmp td:first-child{text-align:left;font-family:var(--body);font-size:12px;color:var(--txt2);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmp td.best{color:var(--gold);font-weight:700}
+.cmp tr.ref td{color:var(--txt3)}
+.cmp tr.ref td:first-child{color:var(--txt2);font-style:italic}
+.cmp .fair{font-size:10.5px;color:var(--txt3)}
+.cmp td button.oddbtn{font-family:var(--mono);font-size:12.5px;color:inherit;padding:2px 4px;border-radius:6px}
+.cmp td button.oddbtn:active{background:var(--surface2)}
+
+/* ---------- bet slip (ticket) ---------- */
+.sheet-mask{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:90;display:none}
+.sheet-mask.on{display:block}
+.sheet{
+  position:fixed;left:0;right:0;bottom:0;z-index:95;transform:translateY(105%);
+  transition:transform .22s ease;max-width:640px;margin:0 auto;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.sheet.on{transform:translateY(0)}
+.ticket{
+  background:var(--surface);border:1px solid var(--line);border-bottom:none;
+  border-radius:18px 18px 0 0;padding:18px 18px 20px;position:relative;
+}
+/* bord perforé du coupon */
+.ticket::before{
+  content:"";position:absolute;top:-1px;left:24px;right:24px;height:1px;
+  background:repeating-linear-gradient(90deg,var(--txt3) 0 6px,transparent 6px 12px);
+  opacity:.35;
+}
+.ticket .t-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.ticket .t-title{font-family:var(--display);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.ticket .t-close{color:var(--txt3);font-size:22px;line-height:1;padding:4px 8px}
+.ticket .sel{font-weight:700;font-size:16px}
+.ticket .meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 14px}
+.ticket .meta div{font-size:12px;color:var(--txt2)}
+.ticket .meta b{color:var(--txt);font-family:var(--mono)}
+.ticket .meta .goldb{color:var(--gold)}
+.stakegrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.field label{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--txt3);margin-bottom:5px}
+.kelly{
+  background:var(--gold-dim);border:1px dashed rgba(233,180,76,.45);border-radius:10px;
+  padding:9px 12px;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;
+}
+.kelly .k1{font-size:12px;color:var(--txt2)}
+.kelly .k2{font-family:var(--mono);font-weight:700;color:var(--gold)}
+
+/* ---------- liste des paris ---------- */
+.bet{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-bottom:9px}
+.bet .b-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.bet .b-sel{font-weight:700;font-size:14.5px}
+.bet .b-match{font-size:12px;color:var(--txt2);margin-top:1px}
+.bet .b-meta{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:11.5px;color:var(--txt3);font-family:var(--mono)}
+.bet .b-meta .gold{color:var(--gold)}
+.status{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.06em;border-radius:6px;padding:2px 8px}
+.status.pending{color:var(--txt2);background:var(--surface2)}
+.status.won{color:#0d2018;background:var(--win)}
+.status.lost{color:#fff;background:var(--loss)}
+.status.void{color:#111;background:var(--void)}
+.settle{display:flex;gap:8px;margin-top:10px}
+.settle button{flex:1;padding:8px 0;border-radius:9px;font-weight:700;font-size:12.5px;border:1px solid var(--line);background:var(--surface2)}
+.settle .sw{color:var(--win)}.settle .sl{color:var(--loss)}.settle .sv{color:var(--txt2)}
+
+/* ---------- stats ---------- */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 14px}
+.kpi .k-lab{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--txt3)}
+.kpi .k-val{font-family:var(--mono);font-size:21px;font-weight:700;margin-top:3px}
+.kpi .k-val.pos{color:var(--win)}.kpi .k-val.neg{color:var(--loss)}.kpi .k-val.gold{color:var(--gold)}
+.spark{width:100%;height:74px;margin-top:4px}
+.bars .bar-row{display:flex;align-items:center;gap:10px;margin:7px 0}
+.bars .bar-lab{flex:0 0 118px;font-size:12px;color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars .bar-track{flex:1;height:7px;background:var(--surface2);border-radius:4px;overflow:hidden}
+.bars .bar-fill{height:100%;border-radius:4px}
+.bars .bar-val{flex:0 0 62px;text-align:right;font-family:var(--mono);font-size:11.5px}
+
+/* ---------- réglages ---------- */
+.set-row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);gap:12px}
+.set-row:last-child{border-bottom:none}
+.bklist .bkitem{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.bklist .bkitem:last-child{border-bottom:none}
+.toggle{width:44px;height:25px;border-radius:99px;background:var(--surface2);border:1px solid var(--line);position:relative;flex:0 0 auto;transition:background .15s}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;background:var(--txt3);transition:transform .15s,background .15s}
+.toggle.on{background:var(--grenat);border-color:var(--grenat)}
+.toggle.on::after{transform:translateX(19px);background:#fff}
+
+/* ---------- divers ---------- */
+.empty{padding:34px 18px;text-align:center;color:var(--txt3)}
+.empty .e-t{font-family:var(--display);font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--txt2);margin-bottom:6px}
+.loader{display:flex;justify-content:center;padding:26px}
+.loader div{width:22px;height:22px;border:2.5px solid var(--line);border-top-color:var(--grenat);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast{
+  position:fixed;bottom:calc(76px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:10px 16px;
+  font-size:13px;font-weight:600;opacity:0;transition:.2s;z-index:100;white-space:nowrap;pointer-events:none;
+}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;padding:7px 0;border-radius:8px;font-size:12.5px;font-weight:700;color:var(--txt3)}
+.seg button.on{background:var(--surface2);color:var(--txt)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- sélecteur de compétitions ---------- */
+.lg-sheet{max-height:78dvh;display:flex;flex-direction:column}
+.lg-sheet .lg-body{overflow-y:auto;margin:0 -4px;padding:0 4px}
+.lg-item{display:flex;justify-content:space-between;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line);font-size:14px;gap:10px}
+.lg-item:last-child{border-bottom:none}
+.lg-item .lg-name{flex:1}
+.lg-item .lg-desc{font-size:11px;color:var(--txt3)}
+
+/* ---------- marchés d'un match ---------- */
+.mkt{margin-top:12px}
+.mkt .mkt-t{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--txt2);margin-bottom:6px;display:flex;justify-content:space-between;align-items:baseline}
+.mkt .mkt-t .pt{font-family:var(--mono);color:var(--txt3);font-size:10.5px;letter-spacing:0;text-transform:none}
+.mkt-grid{display:grid;gap:8px}
+.mkt-grid.c2{grid-template-columns:1fr 1fr}
+.mkt-grid.c3{grid-template-columns:1fr 1fr 1fr}
+.loadmkt{margin-top:12px}
+
+/* ---------- onboarding ---------- */
+#onb{position:fixed;inset:0;background:var(--bg);z-index:200;overflow-y:auto;display:none}
+#onb.on{display:block}
+#onb .wrap{max-width:520px;margin:0 auto;padding:calc(38px + env(safe-area-inset-top)) 22px 40px}
+#onb h1{font-family:var(--display);font-size:30px;font-weight:700;line-height:1.15;margin-bottom:6px}
+#onb h1 em{font-style:normal;color:var(--grenat)}
+#onb .sub{color:var(--txt2);margin-bottom:26px;font-size:14.5px}
+#onb .step{margin-bottom:22px}
+#onb .step .n{font-family:var(--mono);font-size:11px;color:var(--gold);letter-spacing:.1em;margin-bottom:6px}
+</style>
+</head>
+<body>
+
+<!-- ============ ONBOARDING ============ -->
+<div id="onb">
+  <div class="wrap">
+    <h1>EDGE<em>.</em></h1>
+    <div class="sub">Ton terminal de value. Cotes comparées, probabilité réelle du marché, saisie en deux gestes.</div>
+    <div class="step">
+      <div class="n">01 — CLÉ API</div>
+      <div class="field">
+        <label>Clé The Odds API (gratuite, 500 crédits/mois)</label>
+        <input id="onb-key" type="text" placeholder="Colle ta clé ici" autocomplete="off">
+        <div class="tiny" style="margin-top:6px">Obtiens-la sur <a href="https://the-odds-api.com" target="_blank" rel="noopener">the-odds-api.com</a> → Get API Key. Elle reste stockée sur ton appareil uniquement.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="n">02 — BANKROLL</div>
+      <div class="stakegrid">
+        <div class="field"><label>Nom</label><input id="onb-bkname" type="text" value="Principale"></div>
+        <div class="field"><label>Capital de départ (€)</label><input id="onb-bkstart" type="number" inputmode="decimal" value="200"></div>
+      </div>
+    </div>
+    <button class="btn" id="onb-go">Ouvrir le terminal</button>
+    <div class="tiny" style="margin-top:14px">Parie de manière responsable. Interdit aux moins de 18 ans. EDGE est un outil de suivi et d'analyse — il ne prend aucun pari.</div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<header>
+  <div class="brand">EDGE<em>.</em></div>
+  <div class="row" style="gap:8px">
+    <div class="credits" id="credits"></div>
+    <button class="bk-pill" id="bk-pill"><span class="dot"></span><b id="bk-amount">—</b></button>
+  </div>
+</header>
+
+<main>
+  <!-- ===== VUE COTES ===== -->
+  <section class="view on" id="v-odds">
+    <div class="chips" id="league-chips"></div>
+    <div class="row between" style="margin-bottom:10px">
+      <div class="tiny" id="last-fetch"></div>
+      <button class="btn small ghost" id="refresh">↻ Actualiser</button>
+    </div>
+    <div id="match-list"></div>
+  </section>
+
+  <!-- ===== VUE PARIS ===== -->
+  <section class="view" id="v-bets">
+    <div class="seg" id="bets-seg">
+      <button data-f="pending" class="on">En cours</button>
+      <button data-f="settled">Réglés</button>
+      <button data-f="all">Tous</button>
+    </div>
+    <div id="bets-list"></div>
+  </section>
+
+  <!-- ===== VUE STATS ===== -->
+  <section class="view" id="v-stats">
+    <div id="stats-body"></div>
+  </section>
+
+  <!-- ===== VUE RÉGLAGES ===== -->
+  <section class="view" id="v-set">
+    <div class="section-t">Bankrolls</div>
+    <div class="card" id="bankrolls-card"></div>
+    <div class="section-t">Mes bookmakers</div>
+    <div class="card">
+      <div class="tiny" style="margin-bottom:8px">Les books cochés apparaissent dans le comparatif. Pinnacle sert toujours de référence marché (jamais de lien, jamais de mise).</div>
+      <div class="bklist" id="books-list"><div class="tiny">Actualise les cotes une première fois pour découvrir les books disponibles.</div></div>
+    </div>
+    <div class="section-t">Mise & Kelly</div>
+    <div class="card">
+      <div class="set-row">
+        <div>Fraction de Kelly<div class="tiny">Prudence : ¼ ou ⅛ recommandé</div></div>
+        <select id="kelly-frac" style="width:110px">
+          <option value="1">Kelly plein</option>
+          <option value="0.5">½ Kelly</option>
+          <option value="0.25" selected>¼ Kelly</option>
+          <option value="0.125">⅛ Kelly</option>
+        </select>
+      </div>
+      <div class="set-row">
+        <div>Seuil de value affichée<div class="tiny">Chip doré à partir de</div></div>
+        <select id="val-threshold" style="width:110px">
+          <option value="0">0 %</option>
+          <option value="0.02" selected>2 %</option>
+          <option value="0.04">4 %</option>
+          <option value="0.06">6 %</option>
+        </select>
+      </div>
+    </div>
+    <div class="section-t">API</div>
+    <div class="card">
+      <div class="field"><label>Clé The Odds API</label><input id="set-key" type="text" autocomplete="off"></div>
+      <div class="tiny" style="margin-top:8px" id="set-credits"></div>
+    </div>
+    <div class="section-t">Données</div>
+    <div class="card">
+      <div class="set-row">
+        <div>Exporter mes paris<div class="tiny">Sauvegarde JSON complète</div></div>
+        <button class="btn small ghost" id="export-btn">Exporter</button>
+      </div>
+      <div class="set-row">
+        <div style="color:var(--loss)">Tout effacer<div class="tiny">Irréversible</div></div>
+        <button class="btn small ghost" id="wipe-btn" style="color:var(--loss)">Effacer</button>
+      </div>
+    </div>
+    <div class="tiny" style="text-align:center;margin:18px 0 6px">EDGE v1.0 — outil de suivi et d'analyse. Ne prend aucun pari.<br>Jouer comporte des risques. 18+. <a href="https://www.joueurs-info-service.fr" target="_blank" rel="noopener">joueurs-info-service.fr</a></div>
+  </section>
+</main>
+
+<!-- ===== TICKET ===== -->
+<div class="sheet-mask" id="sheet-mask"></div>
+<div class="sheet" id="sheet">
+  <div class="ticket">
+    <div class="t-head">
+      <div class="t-title">Ticket</div>
+      <button class="t-close" id="t-close">×</button>
+    </div>
+    <div class="sel" id="t-sel"></div>
+    <div class="meta">
+      <div>Match <b id="t-match"></b></div>
+      <div>Book <b id="t-book"></b></div>
+      <div>Cote <b id="t-odds"></b></div>
+      <div>Prob. marché <b id="t-fair"></b></div>
+      <div>Value <b class="goldb" id="t-val"></b></div>
+    </div>
+    <div class="kelly" id="t-kelly-box">
+      <div class="k1">Mise Kelly suggérée (<span id="t-kfrac"></span>)</div>
+      <div class="k2" id="t-kelly">—</div>
+    </div>
+    <div class="stakegrid">
+      <div class="field"><label>Mise (€)</label><input id="t-stake" type="number" inputmode="decimal" min="0" step="0.5"></div>
+      <div class="field"><label>Bankroll</label><select id="t-bankroll"></select></div>
+    </div>
+    <button class="btn" id="t-save">Enregistrer le pari</button>
+  </div>
+</div>
+
+<!-- ===== SÉLECTEUR DE COMPÉTITIONS ===== -->
+<div class="sheet" id="lg-sheet">
+  <div class="ticket lg-sheet">
+    <div class="t-head">
+      <div class="t-title">Compétitions</div>
+      <button class="t-close" id="lg-close">×</button>
+    </div>
+    <input type="text" id="lg-search" placeholder="Rechercher une compétition…" style="margin-bottom:10px">
+    <div class="lg-body" id="lg-body"><div class="loader"><div></div></div></div>
+  </div>
+</div>
+
+<nav class="tabs">
+  <button class="on" data-v="v-odds"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 6-8M14 8h4v4"/></svg>Cotes</button>
+  <button data-v="v-bets"><svg viewBox="0 0 24 24"><path d="M5 4h14v16l-2.4-1.6L14 20l-2-1.5L10 20l-2.6-1.6L5 20zM8.5 9h7M8.5 13h5"/></svg>Paris</button>
+  <button data-v="v-stats"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Stats</button>
+  <button data-v="v-set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.15-1.4l2-1.55-2-3.46-2.35.95A7 7 0 0 0 14.1 5l-.35-2.5h-4L9.4 5a7 7 0 0 0-2.4 1.4l-2.35-.95-2 3.46 2 1.55A7 7 0 0 0 4.5 12c0 .48.05.94.15 1.4l-2 1.55 2 3.46 2.35-.95c.7.6 1.5 1.08 2.4 1.4l.35 2.5h4l.35-2.5c.9-.32 1.7-.8 2.4-1.4l2.35.95 2-3.46-2-1.55c.1-.46.15-.92.15-1.4z"/></svg>Réglages</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
